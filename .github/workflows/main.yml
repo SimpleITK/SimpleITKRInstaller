@@ -41,6 +41,24 @@ jobs:
         fetch-depth: 0
         ref: ${{ github.event.pull_request.head.sha }}
 
+    # setup-r unconditionally runs "brew install qpdf pkgconfig checkbashisms
+    # ghostscript" on macOS (only needed for R CMD check, which we do not run).
+    # Homebrew no longer provides bottles for Intel macOS (Tier 3), so this
+    # would compile from source and fail. Shadow "brew install" with a no-op.
+    # REMOVE this step when macos-15-intel support is removed.
+    - name: Skip setup-r Homebrew installs on Intel macOS
+      if: runner.os == 'macOS' && runner.arch == 'X64'
+      shell: bash
+      run: |
+        SHIM_DIR="${RUNNER_TEMP}/brew-shim"
+        mkdir -p "${SHIM_DIR}"
+        REAL_BREW="$(command -v brew)"
+        printf '%s\n' \
+          '#!/bin/bash' \
+          'if [[ "$1" == "install" ]]; then echo "brew $* skipped"; exit 0; fi' \
+          "exec \"${REAL_BREW}\" \"\$@\"" > "${SHIM_DIR}/brew"
+        chmod +x "${SHIM_DIR}/brew"
+        echo "${SHIM_DIR}" >> "${GITHUB_PATH}"
     - name: Setup R (also sets the R_LIBS_USER environment variable)
       uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
       with:
