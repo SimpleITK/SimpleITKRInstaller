@@ -60,7 +60,7 @@ jobs:
         chmod +x "${SHIM_DIR}/brew"
         echo "${SHIM_DIR}" >> "${GITHUB_PATH}"
     - name: Setup R (also sets the R_LIBS_USER environment variable)
-      uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+      uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
       with:
         r-version: ${{ matrix.R }}
     - name: System Dependencies
@@ -300,7 +300,7 @@ jobs:
     # or updates it if it does.
     - name: Create or Update Draft Release
       if: steps.verify_tag.outputs.create_draft_release == 'true'
-      uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+      uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       with:
