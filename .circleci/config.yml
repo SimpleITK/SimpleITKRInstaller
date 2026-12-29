@@ -60,7 +60,7 @@ jobs:
               # architecture is added as a suffix (arm64, x86_64) to allow for
               # installations to coexist
               # Starting from R 4.6.0, rig no longer appends the architecture suffix
-              R_MAJOR_MINOR="${R_VERSION_SHORT}
+              R_MAJOR_MINOR="${R_VERSION_SHORT}"
               if [ "$(printf '%s\n' "4.6" "$R_MAJOR_MINOR" | sort -V | head -n1)" = "4.6" ]; then
                 rig default "$R_MAJOR_MINOR"
               else
