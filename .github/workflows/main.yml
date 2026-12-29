@@ -29,8 +29,8 @@ jobs:
       fail-fast: false
       matrix:
         # Build against oldest patch versions x.y.0 as R is forward
-        # compatible.
-        R: [ '4.4.0', '4.5.0', '4.6.0' ]
+        # compatible
+        R: [ '4.5.0', '4.6.0', '4.7.0' ]
         os: [ 'macos-15-intel', 'windows-latest' ]
     runs-on: ${{ matrix.os }}
     name: ${{ matrix.R }} ${{ matrix.os }} build
@@ -139,7 +139,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        R: [ '4.4.0', '4.5.0', '4.6.0' ]
+        R: [ '4.5.0', '4.6.0', '4.7.0' ]
     runs-on: ubuntu-latest
     container:
       image: almalinux:8

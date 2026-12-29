@@ -120,9 +120,8 @@ workflows:
       - r-build:
           matrix:
             parameters:
-              # Build against oldest patch versions x.y.0 as R is forward
               # compatible.
-              r-version: ['4.4.0', '4.5.0', '4.6.0']
+              r-version: ['4.5.0', '4.6.0', '4.7.0']
               os: ["macos-arm"]
           filters:
             branches:
