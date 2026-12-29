@@ -28,22 +28,30 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Build against oldest patch versions x.y.0 as R is forward
-        # compatible
-        R: [ '4.5.0', '4.6.0', '4.7.0' ]
+        R: [ 'oldrel', 'release', 'devel' ]
         os: [ 'macos-15-intel', 'windows-latest' ]
     runs-on: ${{ matrix.os }}
-    name: ${{ matrix.R }} ${{ matrix.os }} build
+    name: R-${{ matrix.R }} for ${{ matrix.os }}
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 0
         ref: ${{ github.event.pull_request.head.sha }}
+    - name: Resolve R version
+      id: rver
+      shell: bash
+      run: |
+        # Resolve symbolic versions to the R version and the MAJOR.MINOR 
+        # used in the package name. Released versions are installed as 
+        # their oldest patch version x.y.0, as R is forward compatible.
+        OUT=$(bash .github/scripts/resolve_r_version.sh ${{ matrix.R }})
+        echo "${OUT}"
+        echo "${OUT}" >> "$GITHUB_OUTPUT"
     - name: Setup R (also sets the R_LIBS_USER environment variable)
       uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
       with:
-        r-version: ${{ matrix.R }}
+        r-version: ${{ steps.rver.outputs.R_SPEC }}
     - name: System Dependencies
       if: startsWith( matrix.os, 'ubuntu' )
       run: |
@@ -98,7 +106,7 @@ jobs:
         fi
 
         # package naming is SimpleITK_${PKG_VERSION}_R${R_VERSION_SHORT}_${OS_ARCHIVE_EXT}
-        R_VERSION_SHORT=$(echo "${{ matrix.R }}" | cut -d'.' -f1,2)
+        R_VERSION_SHORT="${{ steps.rver.outputs.R_VERSION_SHORT }}"
         PKG_VERSION=$(Rscript -e "cat(read.dcf('DESCRIPTION', 'Version')[1])")
 
         if [[ "$RUNNER_OS" == "macOS" ]]; then
@@ -139,11 +147,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        R: [ '4.5.0', '4.6.0', '4.7.0' ]
+        R: [ 'oldrel', 'release', 'devel' ]
     runs-on: ubuntu-latest
     container:
       image: almalinux:8
-    name: ${{ matrix.R }} almalinux-8 build
+    name: R-${{ matrix.R }} almalinux-8 build
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -159,17 +167,24 @@ jobs:
           libcurl-devel openssl-devel libxml2-devel \
           harfbuzz-devel fribidi-devel libssh2-devel \
           curl tar
+    - name: Resolve R version
+      id: rver
+      run: |
+        OUT=$(bash .github/scripts/resolve_r_version.sh ${{ matrix.R }})
+        echo "${OUT}"
+        echo "${OUT}" >> "$GITHUB_OUTPUT"
     # Manual installation of official RHEL 8 R distribution from posit.
     # The github action will not run in the almalinux container.
     # Note: Posit uses the "centos-8" slug for AlmaLinux 8 packages
     # (see https://github.com/rstudio/r-builds under Manual Installation section).
     - name: Install R ${{ matrix.R }} and set up R library
       run: |
-        curl -fsSL -o R-${{ matrix.R }}.rpm \
-          "https://cdn.posit.co/r/centos-8/pkgs/R-${{ matrix.R }}-1-1.x86_64.rpm"
-        dnf install -y R-${{ matrix.R }}.rpm
-        rm R-${{ matrix.R }}.rpm
-        echo "/opt/R/${{ matrix.R }}/bin" >> $GITHUB_PATH
+        R_SPEC="${{ steps.rver.outputs.R_SPEC }}"
+        curl -fsSL -o R-${R_SPEC}.rpm \
+          "https://cdn.posit.co/r/centos-8/pkgs/R-${R_SPEC}-1-1.x86_64.rpm"
+        dnf install -y R-${R_SPEC}.rpm
+        rm R-${R_SPEC}.rpm
+        echo "/opt/R/${R_SPEC}/bin" >> $GITHUB_PATH
         mkdir -p "${HOME}/R/library"
         echo "R_LIBS_USER=${HOME}/R/library" >> $GITHUB_ENV
 
@@ -203,7 +218,7 @@ jobs:
           echo "No built package artifact found in ${GITHUB_WORKSPACE}."
           exit 1
         fi
-        R_VERSION_SHORT=$(echo "${{ matrix.R }}" | cut -d'.' -f1,2)
+        R_VERSION_SHORT="${{ steps.rver.outputs.R_VERSION_SHORT }}"
         PKG_VERSION=$(Rscript -e "cat(read.dcf('DESCRIPTION', 'Version')[1])")
         PKG_NAME="SimpleITK_${PKG_VERSION}_R${R_VERSION_SHORT}_linux-x86_64.tar.gz"
         mv "${PKG_PATH}" "${GITHUB_WORKSPACE}/artifacts/${PKG_NAME}"

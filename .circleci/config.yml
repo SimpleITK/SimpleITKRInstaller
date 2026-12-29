@@ -36,9 +36,18 @@ jobs:
           command: |
             echo "export R_LIBS=$HOME/Rlibs" >> $BASH_ENV
       - run:
+          name: Resolve R version
+          command: |
+            # Resolve symbolic versions to the R version and the MAJOR.MINOR 
+            # used in the package name. Released versions are installed as 
+            # their oldest patch version x.y.0, as R is forward compatible.
+            OUT=$(bash .github/scripts/resolve_r_version.sh << parameters.r-version >>)
+            echo "${OUT}"
+            echo "${OUT}" | sed 's/^/export /' >> $BASH_ENV
+      - run:
           name: Install R << parameters.r-version >>
           command: |
-            R_VERSION="<< parameters.r-version >>"
+            R_VERSION="${R_SPEC}"
             # Install rig, R Installation Manager (https://github.com/r-lib/rig) to control installed R version
             if [ "$RUNNER_OS" == "macos" ]; then
               # Install specific version of rig (0.8.0) directly from GitHub releases
@@ -51,7 +60,7 @@ jobs:
               # architecture is added as a suffix (arm64, x86_64) to allow for
               # installations to coexist
               # Starting from R 4.6.0, rig no longer appends the architecture suffix
-              R_MAJOR_MINOR="${R_VERSION%.*}"
+              R_MAJOR_MINOR="${R_VERSION_SHORT}
               if [ "$(printf '%s\n' "4.6" "$R_MAJOR_MINOR" | sort -V | head -n1)" = "4.6" ]; then
                 rig default "$R_MAJOR_MINOR"
               else
@@ -98,7 +107,6 @@ jobs:
           name: Rename package
           command: |
             # package naming is SimpleITK_${PKG_VERSION}_R${R_VERSION_SHORT}_${OS_ARCHIVE_EXT}
-            R_VERSION_SHORT=$(echo "<< parameters.r-version >>" | cut -d'.' -f1,2)
             PKG_VERSION=$(Rscript -e "cat(read.dcf('DESCRIPTION', 'Version')[1])")
 
             # canonical approach to collecting build artifacts in a directory for upload
@@ -120,8 +128,7 @@ workflows:
       - r-build:
           matrix:
             parameters:
-              # compatible.
-              r-version: ['4.5.0', '4.6.0', '4.7.0']
+              r-version: ['oldrel', 'release', 'devel']
               os: ["macos-arm"]
           filters:
             branches:
