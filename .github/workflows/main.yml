@@ -85,6 +85,7 @@ jobs:
     - name: Rename package artifact
     # The original artifact name is SimpleITK_<sitk_version>.zip (windows),
     # SimpleITK_<sitk_version>.tgz (macOS), or SimpleITK_<sitk_version>.tar.gz (Linux).
+    # R-devel on macOS writes SimpleITK_<sitk_version>_R_macos-<arch>.tar.xz instead.
     # This is irrespective of the R version. We need to rename them so that they are
     # unique. Otherwise we could not upload artifacts for different
     # R versions because the names collide.
@@ -97,7 +98,7 @@ jobs:
         # remotes::install_git(..., INSTALL_opts='--build') writes a valid package
         # file into the current working directory (GITHUB_WORKSPACE).
         PKG_PATH=$(find "${GITHUB_WORKSPACE}" -maxdepth 1 -type f \
-          \( -name 'SimpleITK_*.tgz' -o -name 'SimpleITK_*.zip' -o -name 'SimpleITK_*.tar.gz' \) \
+          \( -name 'SimpleITK_*.tgz' -o -name 'SimpleITK_*.tar.xz' -o -name 'SimpleITK_*.zip' -o -name 'SimpleITK_*.tar.gz' \) \
           | head -n 1)
 
         if [[ -z "${PKG_PATH}" ]]; then

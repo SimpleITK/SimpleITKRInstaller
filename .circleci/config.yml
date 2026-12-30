@@ -118,7 +118,7 @@ jobs:
             mkdir -p artifacts
 
             # Find the built package and rename according to the naming convention
-            BUILT_PKG=$(ls SimpleITK_*.tgz | head -1)
+            BUILT_PKG=$(find . -maxdepth 1 -type f \( -name 'SimpleITK_*.tgz' -o -name 'SimpleITK_*.tar.xz' \) | head -n 1)
             PKG_NAME="SimpleITK_${PKG_VERSION}_R${R_VERSION_SHORT}_macos-arm64.tgz"
             mv "$BUILT_PKG" "artifacts/$PKG_NAME"
 
